@@ -7,7 +7,7 @@
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon src/index.ts"
+    "dev": "tsx watch src/index.ts"
   },
   "keywords": [],
   "author": "",
@@ -41,11 +41,15 @@
     "@types/node": "^25.9.9",
     "@types/pdf-parse": "^1.1.5",
     "dotenv": "^17.4.2",
-    "nodemon": "^3.1.14",
     "prisma": "^7.9.0",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.6"
+    }
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true

@@ -109,7 +109,7 @@ backend/
 
 | Local      | Comando              | O que faz                              |
 | ---------- | -------------------- | --------------------------------------- |
-| `backend`  | `npm run dev`         | Sobe a API com hot-reload (nodemon)     |
+| `backend`  | `npm run dev`         | Reinicia a API ao salvar (tsx watch)   |
 | `frontend` | `npm run dev`         | Sobe o app em modo desenvolvimento      |
 | `frontend` | `npm run build`       | Type-check + build de produção          |
 | `backend`  | `npx prisma studio`   | Interface visual para ver o banco SQLite |
