@@ -1,0 +1,11 @@
+design_handoff_flashcards_ai/
+node_modules/
+dist/
+output/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.tsbuildinfo
+/package-lock.json
