@@ -13,8 +13,16 @@ model User {
   senha     String
   reviews   CardReview[]
   decks     Deck[]
+  generationQuota GenerationQuota?
   sessions  StudySession[]
   createdAt DateTime       @default(now())
+}
+
+model GenerationQuota {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day String
+  used Int
 }
 
 model Deck {

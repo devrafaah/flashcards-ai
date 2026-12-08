@@ -126,7 +126,8 @@ export function UploadPage() {
   const [partial, setPartial] = useState(false);
   const [start, setStart] = useState("1");
   const [end, setEnd] = useState("");
-  const invalidRange = partial && (!Number.isSafeInteger(Number(start)) || !Number.isSafeInteger(Number(end)) || Number(start) < 1 || Number(end) < Number(start));
+  const tooManyPages = partial && Number(end) - Number(start) + 1 > 50;
+  const invalidRange = tooManyPages || (partial && (!Number.isSafeInteger(Number(start)) || !Number.isSafeInteger(Number(end)) || Number(start) < 1 || Number(end) < Number(start)));
   const submittingRef = useRef(false);
 
   const generate = async () => {
@@ -215,7 +216,8 @@ export function UploadPage() {
           estuda.
         </p>
 
-        <div className="motion-safe:animate-rise mt-12 flex w-full justify-center" style={{ animationDelay: ".2s" }}>
+        <p className="mt-3 text-sm text-ink-2">Até 10 gerações por dia e 50 páginas por geração. Para PDFs maiores, escolha um intervalo.</p>
+        <div className="motion-safe:animate-rise mt-8 flex w-full justify-center" style={{ animationDelay: ".2s" }}>
           {!file ? (
             <Dropzone onFile={(selected) => {
               if (selected.size > 50_000_000) {
@@ -264,7 +266,7 @@ export function UploadPage() {
                     <label>Página final
                       <input className="mt-2 block w-full rounded-md border border-glass-border bg-glass px-3 py-2 text-ink focus:border-accent-bright" type="number" min={Number(start) || 1} value={end} onChange={e => setEnd(e.target.value)} />
                     </label>
-                    {invalidRange && end && <p role="alert" className="col-span-2 text-danger">Informe páginas inteiras a partir de 1, em ordem crescente.</p>}
+                    {invalidRange && end && <p role="alert" className="col-span-2 text-danger">{tooManyPages ? "Selecione no máximo 50 páginas." : "Informe páginas inteiras a partir de 1, em ordem crescente."}</p>}
                   </div>
                 )}
               </fieldset>

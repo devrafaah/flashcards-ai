@@ -2,7 +2,8 @@ import { Response, NextFunction } from "express";
 import { AuthRequest } from "../middleware/auth";
 import { prisma } from "../lib/prisma";
 import { randomUUID } from "node:crypto";
-import { PdfInputError, extrairTextoPDF } from "../services/pdf.service";
+import { PdfInputError, extrairTextoPDF, MAX_PAGES, pageLimitMessage } from "../services/pdf.service";
+import { DailyLimitError, reserveGeneration } from "../services/quota.service";
 import { gerarFlashcards } from "../services/flashcard.service";
 
 interface Job {
@@ -44,10 +45,15 @@ export async function createDeck(req: AuthRequest, res: Response) {
     res.status(400).json({ error: "Informe um intervalo de páginas válido." });
     return;
   }
+  if (range && range.end - range.start + 1 > MAX_PAGES) {
+    res.status(400).json({ error: pageLimitMessage });
+    return;
+  }
   const userId = req.userId!;
   const titulo = req.body.titulo || file.originalname.replace(/\.pdf$/i, "");
   async function generate(job?: Job) {
     const text = await extrairTextoPDF(file!.buffer, range);
+    await reserveGeneration(userId);
     if (job) job.stage = "generating";
     const { cards } = await gerarFlashcards(text, titulo, (done, total) => {
       if (job) Object.assign(job, { done, total });
@@ -62,6 +68,10 @@ export async function createDeck(req: AuthRequest, res: Response) {
     try {
       res.status(201).json(await generate());
     } catch (error) {
+      if (error instanceof DailyLimitError) {
+        res.status(429).json({ error: error.message });
+        return;
+      }
       if (!(error instanceof PdfInputError)) throw error;
       res.status(400).json({ error: error.message });
     }
@@ -74,7 +84,7 @@ export async function createDeck(req: AuthRequest, res: Response) {
     .then(deck => { job.deckId = deck.id; })
     .catch(error => {
       console.error(error);
-      job.error = error instanceof PdfInputError ? error.message : "Falha ao gerar o baralho. Verifique o PDF e tente novamente.";
+      job.error = error instanceof PdfInputError || error instanceof DailyLimitError ? error.message : "Falha ao gerar o baralho. Verifique o PDF e tente novamente.";
     })
     .finally(() => { setTimeout(() => jobs.delete(job.id), 24 * 60 * 60 * 1000).unref(); });
 }
