@@ -2,7 +2,7 @@ import { recordReview, dueReviews } from "../controllers/reviews.controller";
 import { Router } from "express";
 import multer from "multer";
 import { authMiddleware } from "../middleware/auth";
-import { createDeck, listDecks, getDeck, renameDeck, deleteDeck, listJobs, getJob } from "../controllers/decks.controller";
+import { createDeck, listDecks, getDeck, renameDeck, deleteDeck, listJobs, getJob, cancelJob } from "../controllers/decks.controller";
 
 const router = Router();
 
@@ -34,6 +34,7 @@ router.get(
 router.get("/reviews/due", authMiddleware, dueReviews);
 router.get("/jobs", authMiddleware, listJobs);
 router.get("/jobs/:id", authMiddleware, getJob);
+router.delete("/jobs/:id", authMiddleware, cancelJob);
 router.delete("/:id", authMiddleware, deleteDeck);
 
 router.get(

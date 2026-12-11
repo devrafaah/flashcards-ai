@@ -2,7 +2,7 @@ import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { ChunkCardsSchema, type Flashcard } from "../schemas/flashcard";
 import { createClaudeModel } from "../lib/claude";
 
-export async function gerarFlashcards(textoExtraido: string, titulo: string, progresso?: (done: number, total: number) => void) {
+export async function gerarFlashcards(textoExtraido: string, titulo: string, progresso?: (done: number, total: number) => void, signal?: AbortSignal) {
   const splitter = new RecursiveCharacterTextSplitter({
     chunkSize:    4000,
     chunkOverlap: 400,
@@ -29,10 +29,11 @@ Cada card deve ter pergunta clara, resposta completa, número da página estimad
         role: "user",
         content: texto,
       },
-    ]);
+    ], { signal });
 
   const trechosPorLote = 2;
   for (let inicio = 0; inicio < chunks.length; inicio += trechosPorLote) {
+    signal?.throwIfAborted();
     const lote = chunks.slice(inicio, inicio + trechosPorLote);
     const resultados = await Promise.all(lote.map(chunk => gerarTrecho(chunk.pageContent)));
     for (const resultado of resultados) todosCards.push(...resultado.cards);

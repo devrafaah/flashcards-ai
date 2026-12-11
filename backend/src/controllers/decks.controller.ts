@@ -19,6 +19,22 @@ interface Job {
 }
 
 const jobs = new Map<string, Job>();
+const cancellations = new WeakMap<Job, AbortController>();
+
+export function cancelJob(req: AuthRequest, res: Response) {
+  const job = jobs.get(String(req.params.id));
+  if (!job || job.userId !== req.userId) {
+    res.status(404).json({ error: "Processamento indisponível." });
+    return;
+  }
+  if (job.stage === "saving" || job.deckId || job.error) {
+    res.status(409).json({ error: "O processamento já está sendo finalizado." });
+    return;
+  }
+  cancellations.get(job)?.abort();
+  jobs.delete(job.id);
+  res.sendStatus(204);
+}
 
 export function getJob(req: AuthRequest, res: Response) {
   const job = jobs.get(String(req.params.id));
@@ -52,12 +68,16 @@ export async function createDeck(req: AuthRequest, res: Response) {
   const userId = req.userId!;
   const titulo = req.body.titulo || file.originalname.replace(/\.pdf$/i, "");
   async function generate(job?: Job) {
+    const signal = job && cancellations.get(job)?.signal;
     const text = await extrairTextoPDF(file!.buffer, range);
+    signal?.throwIfAborted();
     await reserveGeneration(userId);
+    signal?.throwIfAborted();
     if (job) job.stage = "generating";
     const { cards } = await gerarFlashcards(text, titulo, (done, total) => {
       if (job) Object.assign(job, { done, total });
-    });
+    }, signal);
+    signal?.throwIfAborted();
     if (job) job.stage = "saving";
     return prisma.deck.create({
       data: { titulo, arquivo: file!.originalname, userId, cards: { create: cards } },
@@ -79,14 +99,18 @@ export async function createDeck(req: AuthRequest, res: Response) {
   }
   const job: Job = { id: randomUUID(), userId, titulo, arquivo: file.originalname, stage: "reading", done: 0, total: 0 };
   jobs.set(job.id, job);
+  cancellations.set(job, new AbortController());
   res.status(202).json({ id: job.id });
   void generate(job)
     .then(deck => { job.deckId = deck.id; })
     .catch(error => {
+      if (cancellations.get(job)?.signal.aborted) return;
       console.error(error);
       job.error = error instanceof PdfInputError || error instanceof DailyLimitError ? error.message : "Falha ao gerar o baralho. Verifique o PDF e tente novamente.";
     })
-    .finally(() => { setTimeout(() => jobs.delete(job.id), 24 * 60 * 60 * 1000).unref(); });
+    .finally(() => {
+      if (jobs.has(job.id)) setTimeout(() => jobs.delete(job.id), 24 * 60 * 60 * 1000).unref();
+    });
 }
 
 export async function deleteDeck(req: AuthRequest, res: Response) {

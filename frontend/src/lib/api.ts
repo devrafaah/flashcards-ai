@@ -117,6 +117,7 @@ export function iniciarDeck(file: File, range?: { start: number; end: number }) 
 
 export const obterJob = (id: string) => request<DeckJob>(`/decks/jobs/${encodeURIComponent(id)}`);
 export const listarJobs = () => request<DeckJob[]>("/decks/jobs");
+export const cancelarJob = (id: string) => request<void>(`/decks/jobs/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const excluirDeck = (id: string) => request<void>(`/decks/${id}`, { method: "DELETE" });
 
 export function avaliarCartao(deckId: string, cardId: string, roundId: string, verdict: Verdict) {

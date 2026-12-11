@@ -22,6 +22,19 @@ function ProcessingPanel({ id }: { id: string }) {
   const navigate = useNavigate();
   const [job, setJob] = useState<api.DeckJob>();
   const [notice, setNotice] = useState("");
+  const [cancelando, setCancelando] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  async function cancelar() {
+    setCancelando(true);
+    setCancelError("");
+    try {
+      await api.cancelarJob(id);
+      navigate("/", { replace: true });
+    } catch (error) {
+      setCancelError(error instanceof ApiError ? error.message : "Falha ao cancelar. Tente novamente.");
+      setCancelando(false);
+    }
+  }
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -112,6 +125,10 @@ function ProcessingPanel({ id }: { id: string }) {
         Você pode aguardar aqui ou voltar depois. Seu baralho continuará sendo preparado.
       </p>
       <div className="mt-4 flex justify-center"><Button variant="glass" onClick={() => navigate("/")}>Voltar aos meus baralhos</Button></div>
+      {job?.stage !== "saving" && <div className="mt-2 text-center">
+        <Button variant="ghost" disabled={cancelando} onClick={cancelar}>{cancelando ? "Cancelando…" : "Cancelar geração"}</Button>
+        {cancelError && <p role="alert">{cancelError}</p>}
+      </div>}
     </div>
   );
 }
