@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { Button } from "../ui/Button";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { Icon } from "../ui/icons";
@@ -42,19 +43,30 @@ export function Appbar({ right }: { right?: ReactNode }) {
 export function LogoutButton() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   return (
-    <button
-      className={iconBtn}
-      title="Sair"
-      aria-label="Sair da conta"
-      onClick={() => {
-        if (!window.confirm("Deseja sair da sua conta?")) return;
-        logout();
-        navigate("/login");
-      }}
-    >
-      <LogOut strokeWidth={1.8} />
-    </button>
+    <>
+      <button className={iconBtn} title="Sair" aria-label="Sair da conta" aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}>
+        <LogOut strokeWidth={1.8} />
+      </button>
+      <dialog ref={dialog} aria-labelledby={titleId}
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border border-glass-border bg-[#191925] p-6 text-center text-ink shadow-glass-lg backdrop:bg-black/65 backdrop:backdrop-blur-sm">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-bright">
+          <LogOut size={22} aria-hidden="true" />
+        </span>
+        <h2 id={titleId} className="mt-4 text-xl font-bold">Deseja sair da sua conta?</h2>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button onClick={() => dialog.current?.close()}>Continuar aqui</Button>
+          <Button variant="primary" onClick={() => {
+            dialog.current?.close();
+            logout();
+            navigate("/login");
+          }}>Sair</Button>
+        </div>
+      </dialog>
+    </>
   );
 }
 
