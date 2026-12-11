@@ -48,6 +48,7 @@ export function LogoutButton() {
       title="Sair"
       aria-label="Sair da conta"
       onClick={() => {
+        if (!window.confirm("Deseja sair da sua conta?")) return;
         logout();
         navigate("/login");
       }}
